@@ -14,6 +14,14 @@ import type {
   VoiceProviderCallbacks,
 } from './providers/voiceProvider';
 import {
+  deleteCustomBackground,
+  listCustomBackgrounds,
+  listPublicBackgrounds,
+  loadCustomBackground,
+  saveCustomBackground,
+  type StoredBackgroundMeta,
+} from './storage/backgroundStorage';
+import {
   loadSettings,
   resetSettings as resetStoredSettings,
   saveSettings,
@@ -55,6 +63,11 @@ export default function App() {
     source: 'fallback' | 'vrm';
     label: string;
   }>({ source: 'fallback', label: 'Avatar de secours' });
+  const [publicBackgrounds, setPublicBackgrounds] = useState<string[]>([]);
+  const [customBackgrounds, setCustomBackgrounds] = useState<
+    StoredBackgroundMeta[]
+  >([]);
+  const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
 
   const vrmControllerRef = useRef<VrmSceneController | null>(null);
   const activeProviderRef = useRef<VoiceProvider | null>(null);
@@ -64,6 +77,60 @@ export default function App() {
     settingsRef.current = settings;
     saveSettings(settings);
   }, [settings]);
+
+  const refreshBackgroundLists = useCallback(async () => {
+    const [pubList, idbList] = await Promise.all([
+      listPublicBackgrounds(),
+      listCustomBackgrounds(),
+    ]);
+    setPublicBackgrounds(pubList);
+    setCustomBackgrounds(idbList);
+  }, []);
+
+  useEffect(() => {
+    void refreshBackgroundLists();
+  }, [refreshBackgroundLists, settingsOpen]);
+
+  useEffect(() => {
+    const spec = settings.customBackground;
+    if (!spec) {
+      setBackgroundUrl(null);
+      return;
+    }
+
+    if (spec.startsWith('public:')) {
+      const fileName = spec.slice('public:'.length);
+      setBackgroundUrl(`/backgrounds/${encodeURIComponent(fileName)}`);
+      return;
+    }
+
+    if (spec.startsWith('idb:')) {
+      const id = spec.slice('idb:'.length);
+      let cancelled = false;
+      let objectUrl: string | null = null;
+
+      void (async () => {
+        const record = await loadCustomBackground(id);
+        if (cancelled) return;
+        if (!record) {
+          setBackgroundUrl(null);
+          return;
+        }
+        const blob = new Blob([record.buffer], { type: record.mimeType });
+        objectUrl = URL.createObjectURL(blob);
+        setBackgroundUrl(objectUrl);
+      })();
+
+      return () => {
+        cancelled = true;
+        if (objectUrl) {
+          URL.revokeObjectURL(objectUrl);
+        }
+      };
+    }
+
+    setBackgroundUrl(null);
+  }, [settings.customBackground]);
 
   const handleAvatarExpression = useCallback(
     (command: AvatarExpressionCommand) => {
@@ -305,6 +372,36 @@ export default function App() {
     vrmControllerRef.current?.useFallbackAvatar();
   }, []);
 
+  const handleImportBackground = useCallback(async (file: File) => {
+    try {
+      setErrorBanner(null);
+      const meta = await saveCustomBackground(file);
+      const updated = await listCustomBackgrounds();
+      setCustomBackgrounds(updated);
+      setSettings((prev) => ({
+        ...prev,
+        customBackground: `idb:${meta.id}`,
+      }));
+    } catch (err) {
+      setErrorBanner(
+        err instanceof Error
+          ? `Erreur fond : ${err.message}`
+          : 'Impossible d’importer cette image de fond.',
+      );
+    }
+  }, []);
+
+  const handleDeleteBackground = useCallback(async (id: string) => {
+    await deleteCustomBackground(id).catch(() => undefined);
+    const updated = await listCustomBackgrounds();
+    setCustomBackgrounds(updated);
+    setSettings((prev) =>
+      prev.customBackground === `idb:${id}`
+        ? { ...prev, customBackground: '' }
+        : prev,
+    );
+  }, []);
+
   const handleResetSettings = useCallback(() => {
     const defaults = resetStoredSettings();
     setSettings(defaults);
@@ -316,6 +413,17 @@ export default function App() {
 
   return (
     <main className={`app-shell theme-${settings.backgroundTheme}`}>
+      {backgroundUrl && (
+        <div
+          className="custom-bg-layer"
+          style={{ backgroundImage: `url("${backgroundUrl}")` }}
+        >
+          <div
+            className="custom-bg-dim"
+            style={{ opacity: settings.backgroundDim }}
+          />
+        </div>
+      )}
       <header className="top-hud">
         <div className="brand-pill">
           <span className="brand-dot" />
@@ -353,6 +461,7 @@ export default function App() {
         controllerRef={vrmControllerRef}
         onAvatarStatus={setAvatarInfo}
         onVrmFileDropped={(file) => void handleImportVrm(file)}
+        onBackgroundFileDropped={(file) => void handleImportBackground(file)}
       />
 
       <TranscriptDrawer
@@ -384,10 +493,14 @@ export default function App() {
         settings={settings}
         avatarLabel={avatarInfo.label}
         avatarSource={avatarInfo.source}
+        publicBackgrounds={publicBackgrounds}
+        customBackgrounds={customBackgrounds}
         onClose={() => setSettingsOpen(false)}
         onChange={setSettings}
         onImportVrm={(file) => void handleImportVrm(file)}
         onResetVrm={() => void handleResetVrm()}
+        onImportBackground={(file) => void handleImportBackground(file)}
+        onDeleteBackground={(id) => void handleDeleteBackground(id)}
         onResetSettings={handleResetSettings}
         onPreviewExpression={handleAvatarExpression}
       />

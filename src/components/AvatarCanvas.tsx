@@ -14,7 +14,10 @@ interface AvatarCanvasProps {
   controllerRef: React.MutableRefObject<VrmSceneController | null>;
   onAvatarStatus: AvatarStatusCallback;
   onVrmFileDropped: (file: File) => void;
+  onBackgroundFileDropped?: (file: File) => void;
 }
+
+const IMAGE_FILE_RE = /\.(jpe?g|png|webp|gif|avif|svg)$/i;
 
 export function AvatarCanvas({
   assistantState,
@@ -23,6 +26,7 @@ export function AvatarCanvas({
   controllerRef,
   onAvatarStatus,
   onVrmFileDropped,
+  onBackgroundFileDropped,
 }: AvatarCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const volumeGetterRef = useRef(getVolume);
@@ -115,11 +119,17 @@ export function AvatarCanvas({
   const handleDrop = (event: React.DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    const file = Array.from(event.dataTransfer.files).find((f) =>
-      f.name.toLowerCase().endsWith('.vrm'),
+    const files = Array.from(event.dataTransfer.files);
+    const vrmFile = files.find((f) => f.name.toLowerCase().endsWith('.vrm'));
+    if (vrmFile) {
+      onVrmFileDropped(vrmFile);
+      return;
+    }
+    const imgFile = files.find(
+      (f) => f.type.startsWith('image/') || IMAGE_FILE_RE.test(f.name),
     );
-    if (file) {
-      onVrmFileDropped(file);
+    if (imgFile && onBackgroundFileDropped) {
+      onBackgroundFileDropped(imgFile);
     }
   };
 
@@ -141,7 +151,7 @@ export function AvatarCanvas({
         <div className="drop-overlay">
           <div className="drop-card">
             <Upload size={36} />
-            <p>Dépose ton fichier .vrm ici</p>
+            <p>Dépose ton fichier .vrm ou une image de fond ici</p>
           </div>
         </div>
       )}

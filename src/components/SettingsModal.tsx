@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { RotateCcw, Upload, Volume2, X } from 'lucide-react';
+import { ImagePlus, RotateCcw, Trash2, Upload, Volume2, X } from 'lucide-react';
+import type { StoredBackgroundMeta } from '../storage/backgroundStorage';
 import { listSortedTtsVoices, pickTtsVoice } from '../audio/voiceSelection';
 import {
   EMOTION_LABELS,
@@ -21,10 +22,14 @@ interface SettingsModalProps {
   settings: AppSettings;
   avatarLabel: string;
   avatarSource: 'fallback' | 'vrm';
+  publicBackgrounds: string[];
+  customBackgrounds: StoredBackgroundMeta[];
   onClose: () => void;
   onChange: (next: AppSettings) => void;
   onImportVrm: (file: File) => void;
   onResetVrm: () => void;
+  onImportBackground: (file: File) => void;
+  onDeleteBackground: (id: string) => void;
   onResetSettings: () => void;
   onPreviewExpression: (command: AvatarExpressionCommand) => void;
 }
@@ -36,16 +41,21 @@ export function SettingsModal({
   settings,
   avatarLabel,
   avatarSource,
+  publicBackgrounds,
+  customBackgrounds,
   onClose,
   onChange,
   onImportVrm,
   onResetVrm,
+  onImportBackground,
+  onDeleteBackground,
   onResetSettings,
   onPreviewExpression,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<TabKey>('gemini');
   const [ttsVoices, setTtsVoices] = useState<SpeechSynthesisVoice[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const bgInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!('speechSynthesis' in window)) return;
@@ -116,6 +126,38 @@ export function SettingsModal({
       event.target.value = '';
     }
   };
+
+  const handleBgFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      onImportBackground(file);
+      event.target.value = '';
+    }
+  };
+
+  const backgroundSelectValue = settings.customBackground
+    ? settings.customBackground
+    : `theme:${settings.backgroundTheme}`;
+
+  const handleBackgroundSelect = (value: string) => {
+    if (value.startsWith('theme:')) {
+      const theme = value.slice('theme:'.length) as BackgroundTheme;
+      onChange({
+        ...settings,
+        backgroundTheme: theme,
+        customBackground: '',
+      });
+      return;
+    }
+    onChange({
+      ...settings,
+      customBackground: value,
+    });
+  };
+
+  const selectedIdbId = settings.customBackground.startsWith('idb:')
+    ? settings.customBackground.slice('idb:'.length)
+    : null;
 
   return (
     <div
@@ -464,19 +506,98 @@ export function SettingsModal({
                 />
               </div>
 
-              <label className="field">
-                <span>Thème de fond</span>
-                <select
-                  value={settings.backgroundTheme}
-                  onChange={(e) =>
-                    update('backgroundTheme', e.target.value as BackgroundTheme)
-                  }
-                >
-                  <option value="midnight">Midnight (bleu nuit)</option>
-                  <option value="obsidian">Obsidian (noir profond)</option>
-                  <option value="aurora">Aurora (halos turquoise/violet)</option>
-                </select>
-              </label>
+              <div className="avatar-info-card">
+                <label className="field">
+                  <span>Fond d’écran</span>
+                  <select
+                    value={backgroundSelectValue}
+                    onChange={(e) => handleBackgroundSelect(e.target.value)}
+                  >
+                    <optgroup label="Thèmes dégradés">
+                      <option value="theme:midnight">Midnight (bleu nuit)</option>
+                      <option value="theme:obsidian">Obsidian (noir profond)</option>
+                      <option value="theme:aurora">
+                        Aurora (halos turquoise/violet)
+                      </option>
+                    </optgroup>
+                    {publicBackgrounds.length > 0 && (
+                      <optgroup label="Dossier public/backgrounds/">
+                        {publicBackgrounds.map((fileName) => (
+                          <option
+                            key={`public:${fileName}`}
+                            value={`public:${fileName}`}
+                          >
+                            {fileName}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {customBackgrounds.length > 0 && (
+                      <optgroup label="Images importées (navigateur)">
+                        {customBackgrounds.map((item) => (
+                          <option key={`idb:${item.id}`} value={`idb:${item.id}`}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                  </select>
+                </label>
+
+                <div className="avatar-btn-row">
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    onClick={() => bgInputRef.current?.click()}
+                  >
+                    <ImagePlus size={15} />
+                    Importer une image
+                  </button>
+                  {selectedIdbId && (
+                    <button
+                      type="button"
+                      className="secondary-btn danger-outline"
+                      onClick={() => onDeleteBackground(selectedIdbId)}
+                    >
+                      <Trash2 size={15} />
+                      Supprimer ce fond
+                    </button>
+                  )}
+                </div>
+
+                <input
+                  ref={bgInputRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={handleBgFileChange}
+                />
+
+                {settings.customBackground && (
+                  <label className="field">
+                    <span>
+                      Assombrissement du fond :{' '}
+                      {Math.round(settings.backgroundDim * 100)}%
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={0.75}
+                      step={0.05}
+                      value={settings.backgroundDim}
+                      onChange={(e) =>
+                        update('backgroundDim', Number(e.target.value))
+                      }
+                    />
+                  </label>
+                )}
+
+                <span className="muted-label">
+                  Astuce : tu peux aussi placer tes images dans{' '}
+                  <code>public/backgrounds/</code> ou les glisser-déposer sur la
+                  fenêtre.
+                </span>
+              </div>
 
               <label className="toggle-field">
                 <input

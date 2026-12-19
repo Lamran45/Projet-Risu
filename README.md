@@ -50,6 +50,13 @@ Tu peux aussi les saisir ou les surcharger depuis l'icône **Paramètres** en ba
 - Place ton fichier dans `public/avatar.vrm`, **ou**
 - Glisse-dépose directement un `.vrm` sur la fenêtre (ou passe par *Paramètres → Avatar & Perf*).
 
+## Ajouter des fonds personnalisés
+
+Deux méthodes au choix :
+
+1. **Dossier statique** : place tes images (`.jpg`, `.png`, `.webp`, `.gif`, `.avif`, `.svg`) dans `public/backgrounds/` — elles apparaissent automatiquement dans le sélecteur **Fond d’écran** (*Paramètres → Avatar & Perf*).
+2. **Import dans le navigateur** : glisse-dépose une image directement sur la fenêtre ou clique sur **Importer une image** dans *Paramètres → Avatar & Perf* (sauvegardé localement dans `IndexedDB`).
+
 ## Tester sur tablette Android
 
 Les navigateurs mobiles exigent **HTTPS** (ou `localhost`) pour accéder au microphone (`getUserMedia`). Sur ton réseau local, utilise un tunnel HTTPS local ou un certificat local approuvé (ex. `mkcert`).

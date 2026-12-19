@@ -52,6 +52,10 @@ export interface AppSettings {
 
   // Display & Performance (4 GB RAM Android friendly)
   backgroundTheme: BackgroundTheme;
+  /** '' = built-in CSS theme, 'public:<filename>' = public/backgrounds/<filename>, 'idb:<id>' = IndexedDB image */
+  customBackground: string;
+  /** Darkening overlay [0..0.75] applied over custom background images */
+  backgroundDim: number;
   ecoMode: boolean;
 }
 
@@ -132,6 +136,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fallbackVoiceRate: 1.05,
   tavilyApiKey: import.meta.env.VITE_TAVILY_API_KEY?.trim() ?? '',
   backgroundTheme: 'midnight',
+  customBackground: '',
+  backgroundDim: 0.2,
   ecoMode: false,
 };
 

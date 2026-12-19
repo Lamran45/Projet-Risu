@@ -64,6 +64,23 @@ body,
     linear-gradient(180deg, #0a1020 0%, #070914 100%);
 }
 
+/* Custom Background Layer */
+.custom-bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.custom-bg-dim {
+  position: absolute;
+  inset: 0;
+  background: #050811;
+}
+
 /* Stage / 3D Canvas */
 .avatar-stage {
   position: absolute;
