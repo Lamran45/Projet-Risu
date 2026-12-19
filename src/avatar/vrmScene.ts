@@ -93,7 +93,8 @@ export class VrmSceneController {
     this.camera.position.set(0, 1.38, 1.48);
     this.camera.lookAt(0, 1.34, 0);
 
-    this.mountFallback();
+    // Wait for AvatarCanvas to attempt loading IndexedDB / public/avatar.vrm
+    // before showing the fallback avatar (avoids a flash on page load).
     this.handleResize();
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());

@@ -28,6 +28,7 @@ export function AvatarCanvas({
   const volumeGetterRef = useRef(getVolume);
   const statusCbRef = useRef(onAvatarStatus);
   const [dragging, setDragging] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     volumeGetterRef.current = getVolume;
@@ -53,22 +54,33 @@ export function AvatarCanvas({
     let cancelled = false;
     void (async () => {
       try {
-        const stored = await loadCustomVrm();
-        if (stored && !cancelled) {
-          await controller.loadVrmFromBuffer(stored.buffer, stored.name);
-          return;
+        try {
+          const stored = await loadCustomVrm();
+          if (stored && !cancelled) {
+            await controller.loadVrmFromBuffer(stored.buffer, stored.name);
+            return;
+          }
+        } catch {
+          // Ignore corrupted IndexedDB record
         }
-      } catch {
-        // Ignore corrupted IndexedDB record
-      }
 
-      try {
-        const head = await fetch('/avatar.vrm', { method: 'HEAD' });
-        if (head.ok && !cancelled) {
-          await controller.loadVrmFromUrl('/avatar.vrm', 'avatar.vrm');
+        try {
+          const head = await fetch('/avatar.vrm', { method: 'HEAD' });
+          if (head.ok && !cancelled) {
+            await controller.loadVrmFromUrl('/avatar.vrm', 'avatar.vrm');
+            return;
+          }
+        } catch {
+          // No default public/avatar.vrm
         }
-      } catch {
-        // No default public/avatar.vrm; stay on stylized fallback avatar
+
+        if (!cancelled) {
+          controller.useFallbackAvatar();
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     })();
 
@@ -119,6 +131,12 @@ export function AvatarCanvas({
       onDrop={handleDrop}
     >
       <div ref={containerRef} className="avatar-canvas-container" />
+      {loading && (
+        <div className="avatar-loading" role="status" aria-live="polite">
+          <div className="avatar-spinner" />
+          <span>Chargement de l’avatar…</span>
+        </div>
+      )}
       {dragging && (
         <div className="drop-overlay">
           <div className="drop-card">

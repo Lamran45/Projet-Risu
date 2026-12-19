@@ -28,7 +28,7 @@ export interface AvatarExpressionCommand {
 }
 
 export const GESTURE_DURATIONS_SEC: Record<Exclude<AvatarGesture, 'none'>, number> = {
-  wave: 2.5,
+  wave: 1.0,
   nod: 1.4,
   shake: 1.5,
   cheer: 2.1,
