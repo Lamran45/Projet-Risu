@@ -1,0 +1,18 @@
+{
+  "name": "Risu — Assistant IA 3D",
+  "short_name": "Risu",
+  "description": "Assistant vocal temps réel avec avatar 3D VRM, recherche web et fallback multi-fournisseurs.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0f1a",
+  "theme_color": "#0b0f1a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
